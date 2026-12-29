@@ -20,10 +20,10 @@ export const registerUser = async (req, res) => {
             });
         }
 
-        const normalizeEmail = email.trim().toLowerCase();
+        const normalizedEmail = email.trim().toLowerCase();
 
         const existingUser  = await User.findOne({
-            email: normalizeEmail
+            email: normalizedEmail
         });
 
         if(existingUser){
@@ -37,7 +37,7 @@ export const registerUser = async (req, res) => {
 
         const user = await User.create({
             name: name.trim(),
-            email: normalizeEmail,
+            email: normalizedEmail,
             password: hashedPassword
         });
 
@@ -59,6 +59,87 @@ export const registerUser = async (req, res) => {
         });
     } catch (error){
         console.error("Registration Error:", error);
+        
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
+export const loginUser = async (req, res) => {
+    try {
+        //console.log("Request body:", req.body);
+        
+        const {email, password} = req.body;
+
+        //Check input
+        if (!email || !password){
+            return res.status(400).json({
+                success: false,
+                message: "Email and password are required"
+            });
+        }
+
+        //Normalize email
+        const normalizedEmail = email.trim().toLowerCase();
+
+        //Find user in the database
+        const user = await User.findOne({
+            email: normalizedEmail
+        });
+
+        //console.log("User found:", Boolean(user));
+        
+
+        if (!user){
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            });
+        }
+
+        //Compare password with stored hash
+        const passwordValidation = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        //console.log("Password valid:", passwordValidation);
+        
+
+        if (!passwordValidation){
+            return res.status(401).json({
+                success: false,
+                message: "Invalid email or password"
+            });
+        }
+
+        //Check jwt secret
+        if (!process.env.JWT_SECRET){
+            throw new Error("JWT_SECRET is not configured");
+        }
+
+        //Generate jwt token
+        const token = jwt.sign(
+            {userId: user._id},
+            process.env.JWT_SECRET,
+            {expiresIn: "1d"}
+        );
+
+        //Success response
+        return res.status(200).json({
+            success: true,
+            message: "Login successful",
+            token,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email
+            }
+        });
+    } catch (error){
+        console.error("Login error:", error);
         
         return res.status(500).json({
             success: false,
