@@ -9,8 +9,12 @@ console.log("MongoDB URI loaded:", !!process.env.MONGO_URI);
 
 const app = express();
 
+//Middleware
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({extended: true}));
+
+//Routes
 app.use("/api/auth", authRoutes);
 
 app.get("/", (req,res)=> {
@@ -27,7 +31,7 @@ const startServer = async () => {
             console.log(`Server running on port ${PORT}`);
         });
     } catch (error) {
-        console.log("Server startup failed:", error.message);
+        console.error("Server startup failed:", error.message);
         process.exit(1);
     }
 };
